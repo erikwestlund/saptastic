@@ -32,7 +32,11 @@
                 @endif
                     <div class="snippet"><code id="endpoint">{{ url('/mcp') }}</code><button class="btn secondary" data-copy="endpoint">Copy URL</button></div>
                 </li>
-                <li>@if (request('app') === 'chatgpt') Leave the bearer token and header fields blank and select <strong>Save</strong>. @endif When prompted, sign in to Saptastic in your browser and select <strong>Connect</strong>.</li>
+                @if (request('app') === 'chatgpt')
+                    <li>Leave the bearer token and header fields blank and select <strong>Save</strong>.</li>
+                    <li>In the server list, select <strong>Authenticate</strong> next to <strong>saptastic</strong>.</li>
+                @endif
+                <li>Sign in to Saptastic in your browser and select <strong>Connect</strong>.</li>
             </ol>
         </div>
         <div>
