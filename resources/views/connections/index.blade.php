@@ -25,14 +25,14 @@
             <ol class="steps">
                 @if (request('app') === 'chatgpt')
                     <li>In ChatGPT, open <strong>Settings → Plugins</strong> and select <strong>Add → Add MCP server</strong>.</li>
-                    <li>Name the server <strong>saptastic</strong>, choose <strong>Streamable HTTP</strong>, and paste this URL. Leave the other fields blank and save.
+                    <li>Name the server <strong>saptastic</strong>, choose <strong>Streamable HTTP</strong>, and paste this URL.
                 @else
                     <li>In Claude, open <strong>Customize → Connectors</strong> and select <strong>Add → Custom connector</strong>.</li>
                     <li>Paste this server address. Choose <strong>Sign in now</strong> and <strong>Register automatically</strong>. Leave request headers blank.
                 @endif
                     <div class="snippet"><code id="endpoint">{{ url('/mcp') }}</code><button class="btn secondary" data-copy="endpoint">Copy URL</button></div>
                 </li>
-                <li>@if (request('app') === 'chatgpt') Select <strong>Authenticate</strong> next to saptastic. @endif Sign in to Saptastic in the browser and select <strong>Connect</strong>.</li>
+                <li>@if (request('app') === 'chatgpt') Leave the bearer token and header fields blank and select <strong>Save</strong>. @endif When prompted, sign in to Saptastic in your browser and select <strong>Connect</strong>.</li>
             </ol>
         </div>
         <div>
