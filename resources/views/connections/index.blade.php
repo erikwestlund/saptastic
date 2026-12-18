@@ -1,12 +1,52 @@
 <x-layout title="Connect">
-    <div class="page-head">
+    <div class="guide stack">
+        <h1>Connect your agent</h1>
+        @if ($agents->isNotEmpty())
+            <section class="card stack">
+                <h2>Connected agents</h2>
+                @foreach ($agents as $agent)
+                    <form class="row" method="POST" action="{{ route('connections.destroy', 'oauth-'.$agent->client_id) }}">
+                        @csrf
+                        @method('DELETE')
+                        <strong>{{ $agent->client->name }}</strong>
+                        <span class="badge">Read only</span>
+                        <button class="btn secondary">Disconnect</button>
+                    </form>
+                @endforeach
+            </section>
+        @endif
         <div>
-            <h1>Connect your agent</h1>
-            <p class="muted">Give an MCP client read access to skills, guidelines and your private publications.</p>
+            <div class="switcher">
+                @foreach (['claude' => 'Claude', 'chatgpt' => 'Codex/ChatGPT'] as $id => $label)
+                    <a href="{{ route('connections.index', ['app' => $id]) }}" @if(request('app','claude') === $id) aria-current="page" @endif>{{ $label }}</a>
+                @endforeach
+            </div>
+            <h2>Desktop app</h2>
+            <ol class="steps">
+                @if (request('app') === 'chatgpt')
+                    <li>In ChatGPT, open <strong>Settings → Plugins → MCPs</strong> and select <strong>Add</strong>.</li>
+                    <li>Name the server <strong>saptastic</strong>, choose <strong>Streamable HTTP</strong>, and paste this URL. Leave the other fields blank and save.
+                @else
+                    <li>In Claude, open <strong>Customize → Connectors</strong> and select <strong>Add → Custom connector</strong>.</li>
+                    <li>Paste this server address. Choose <strong>Sign in now</strong> and <strong>Register automatically</strong>. Leave request headers blank.
+                @endif
+                    <div class="snippet"><code id="endpoint">{{ url('/mcp') }}</code><button class="btn secondary" data-copy="endpoint">Copy URL</button></div>
+                </li>
+                <li>@if (request('app') === 'chatgpt') Select <strong>Authenticate</strong> next to saptastic. @endif Sign in to Saptastic in the browser and select <strong>Connect</strong>.</li>
+            </ol>
         </div>
-    </div>
-
-    <div class="stack">
+        <div>
+            <h2>Command line</h2>
+            @if (request('app') === 'chatgpt')
+                <div class="snippet"><code id="codex">codex mcp add saptastic --url {{ url('/mcp') }}</code><button class="btn secondary" data-copy="codex">Copy command</button></div>
+                <div class="snippet"><code id="login">codex mcp login saptastic</code><button class="btn secondary" data-copy="login">Copy command</button></div>
+            @else
+                <div class="snippet"><code id="claude">claude mcp add --transport http saptastic {{ url('/mcp') }}</code><button class="btn secondary" data-copy="claude">Copy command</button></div>
+                <p>Start <code>claude</code>, run <code>/mcp</code>, choose <strong>saptastic</strong> and authenticate.</p>
+            @endif
+            <p>Approve the connection in your browser. Then <a href="{{ route('dashboard') }}">copy the starter prompt</a> into a new chat.</p>
+        </div>
+        <p class="muted">The agent can read published skills, guidance and your private papers. Content it reads may go to its AI provider.</p>
         @if ($newToken)
             <section class="card stack" role="status">
                 <h2>Copy your token now</h2>
@@ -19,8 +59,9 @@
             </section>
         @endif
 
-        <section class="card stack">
-            <h2>Access tokens</h2>
+        <details class="card" @if ($tokens->isNotEmpty() || $errors->any()) open @endif>
+            <summary>Manual access tokens</summary>
+            <p>For clients without OAuth, send the token in the Authorization header as <code>Bearer &lt;token&gt;</code>.</p>
             <form method="POST" action="{{ route('connections.store') }}">
                 @csrf
                 <label for="name">Token name</label>
@@ -48,52 +89,6 @@
                     </form>
                 </div>
             @endforeach
-        </section>
-
-        <section class="card stack">
-            <h2>Client setup</h2>
-            <div class="row">
-                <span class="badge">MCP endpoint</span>
-                <code id="endpoint">{{ url('/mcp') }}</code>
-                <button type="button" class="btn secondary" data-copy="endpoint">Copy URL</button>
-            </div>
-            <p>Set <code>SAPTASTIC_TOKEN</code> in your client’s environment. For Bash or Zsh, run the line below, paste the token at the hidden prompt and press Enter.</p>
-            <pre>read -rs SAPTASTIC_TOKEN &amp;&amp; export SAPTASTIC_TOKEN</pre>
-            <p class="muted">This lasts for the current terminal session. Launch the client from that terminal.</p>
-            <div>
-                <div class="row">
-                    <h3>Codex</h3>
-                    <button type="button" class="btn secondary" data-copy="codex">Copy command</button>
-                </div>
-                <pre id="codex">codex mcp add saptastic --url {{ url('/mcp') }} --bearer-token-env-var SAPTASTIC_TOKEN</pre>
-            </div>
-            <div>
-                <div class="row">
-                    <h3>Claude Code</h3>
-                    <button type="button" class="btn secondary" data-copy="claude">Copy command</button>
-                </div>
-                <pre id="claude">claude mcp add --transport http saptastic {{ url('/mcp') }} --header 'Authorization: Bearer ${SAPTASTIC_TOKEN}'</pre>
-            </div>
-            <p>Start a new chat and try “List the Saptastic skills and guidelines available to me.”</p>
-            <p class="muted">Your agent may send retrieved documents to its model provider. Only upload materials you can share with that service.</p>
-        </section>
+        </details>
     </div>
-
-    <script>
-        for (const button of document.querySelectorAll('[data-copy]')) {
-            button.addEventListener('click', async () => {
-                const source = document.getElementById(button.dataset.copy);
-                const label = button.textContent;
-                try {
-                    await navigator.clipboard.writeText(source.value || source.textContent);
-                    button.textContent = 'Copied';
-                } catch {
-                    if (source.select) source.select();
-                    else window.getSelection().selectAllChildren(source);
-                    button.textContent = 'Copy selected text manually';
-                }
-                setTimeout(() => button.textContent = label, 2200);
-            });
-        }
-    </script>
 </x-layout>

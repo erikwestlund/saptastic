@@ -15,5 +15,9 @@
     },
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.1"
+    },
+    "dependencies": {
+        "@fontsource/ibm-plex-sans": "^5.3.1",
+        "@fontsource/ibm-plex-serif": "^5.3.1"
     }
 }

@@ -27,7 +27,7 @@ class ConnectionTest extends TestCase
             ->assertRedirect(route('connections.index'));
 
         $page = $this->get('/connections')->assertOk()->assertSee('Laptop')
-            ->assertSee('codex mcp add')->assertSee('claude mcp add')
+            ->assertSee('claude mcp add')->assertSee('Register automatically')
             ->assertSee('Copy token');
         $this->assertTrue($page->headers->hasCacheControlDirective('no-store'));
         $secret = $page->viewData('newToken');
@@ -35,7 +35,7 @@ class ConnectionTest extends TestCase
         $this->assertTrue($token->tokenable->is($user));
         $page->assertSee($secret);
 
-        $this->get('/connections')->assertOk()->assertSee('Laptop')
+        $this->get('/connections?app=chatgpt')->assertOk()->assertSee('Laptop')->assertSee('codex mcp add')->assertSee('codex mcp login saptastic')
             ->assertDontSee($secret)->assertDontSee('Copy token');
         $this->delete(route('connections.destroy', $token))->assertRedirect(route('connections.index'));
         $this->assertNull(PersonalAccessToken::findToken($secret));

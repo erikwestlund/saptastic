@@ -22,7 +22,7 @@ class AccountTest extends TestCase
         $this->post('/verify', ['code' => '000000'])->assertSessionHasErrors();
         $this->post('/verify', ['code' => $code])->assertRedirect('/dashboard');
         $this->assertAuthenticatedAs($user);
-        $this->get('/dashboard')->assertOk()->assertSee('Research workspace');
+        $this->get('/dashboard')->assertOk()->assertSee('Copy prompt')->assertSee(route('connections.index'))->assertDontSee('Research workspace');
         $this->post('/logout');
         $this->post('/verify', ['code' => $code])->assertSessionHasErrors();
         $this->assertGuest();

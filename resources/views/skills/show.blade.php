@@ -17,8 +17,10 @@
         <div class="card">
             <p>{{ $skill->description }}</p>
             @if ($skill->is_published)
-                <p class="eyebrow">Try this with your agent</p>
-                <code>Use the {{ $skill->slug }} skill from Saptastic. Ask me what you need to get started.</code>
+                <div class="snippet">
+                <code id="skill-prompt">Use the {{ $skill->slug }} skill from Saptastic. Ask me what you need to get started.</code>
+                    <button class="btn secondary" data-copy="skill-prompt">Copy prompt</button>
+                </div>
             @else
                 <p class="muted">Only administrators can view this draft.</p>
             @endif

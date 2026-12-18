@@ -31,5 +31,23 @@
     {{ $slot }}
 </main>
 <footer class="wrap">Saptastic &nbsp; / &nbsp; Research preview</footer>
+    <script>
+        for (const button of document.querySelectorAll('[data-copy]')) {
+            button.addEventListener('click', async () => {
+                const source = document.getElementById(button.dataset.copy);
+                const label = button.textContent;
+                button.setAttribute('aria-live','polite');
+                try {
+                    await navigator.clipboard.writeText(source.value || source.textContent);
+                    button.textContent = 'Copied';
+                } catch {
+                    if (source.select) source.select();
+                    else window.getSelection().selectAllChildren(source);
+                    button.textContent = 'Copy selected text manually';
+                }
+                setTimeout(() => button.textContent = label, 2200);
+            });
+        }
+    </script>
 </body>
 </html>
