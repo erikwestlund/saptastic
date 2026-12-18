@@ -24,7 +24,7 @@
             <h2>Desktop app</h2>
             <ol class="steps">
                 @if (request('app') === 'chatgpt')
-                    <li>In ChatGPT, open <strong>Settings → Plugins → MCPs</strong> and select <strong>Add</strong>.</li>
+                    <li>In ChatGPT, open <strong>Settings → Plugins</strong> and select <strong>Add → Add MCP server</strong>.</li>
                     <li>Name the server <strong>saptastic</strong>, choose <strong>Streamable HTTP</strong>, and paste this URL. Leave the other fields blank and save.
                 @else
                     <li>In Claude, open <strong>Customize → Connectors</strong> and select <strong>Add → Custom connector</strong>.</li>
