@@ -1,9 +1,7 @@
 <x-layout title="Sign in">
     <section class="intro">
         <div class="pitch">
-            <div class="eyebrow">Statistical analysis plans</div>
-            <h1>From clinical question<br>to <em>analysis plan.</em></h1>
-            <p>Give your AI assistant a trial-specific workflow, statistical guidance and the papers you want it to cite.</p>
+            <h1>From clinical question<br>to <span>analysis plan.</span></h1>
             <svg viewBox="0 0 500 128" aria-hidden="true">
                 <defs><pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1" fill="#86a69b" opacity=".5"/></pattern></defs>
                 <rect width="500" height="128" fill="url(#dots)"/>
