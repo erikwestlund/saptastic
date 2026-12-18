@@ -31,7 +31,8 @@ class OAuthTest extends TestCase
         $url = '/oauth/authorize?'.http_build_query($query);
         $this->get($url)->assertRedirect(route('login'));
         $user = User::factory()->create();
-        $this->actingAs($user)->get($url)->assertOk()->assertSee('Example CLI')->assertSee('read-only');
+        $this->actingAs($user)->get($url)->assertOk()->assertSee('Connect Example CLI')->assertSee('Read-only access')
+            ->assertSee('the app on this computer')->assertSee($redirect);
         $response = $this->post('/oauth/authorize', ['auth_token' => session('authToken')])->assertRedirect();
         parse_str(parse_url($response->headers->get('Location'), PHP_URL_QUERY), $params);
         $this->assertSame('test-state', $params['state']);
