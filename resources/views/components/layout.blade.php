@@ -30,6 +30,6 @@
     @if ($errors->any())<div role="alert" class="notice error">{{ $errors->first() }}</div>@endif
     {{ $slot }}
 </main>
-<footer class="wrap">Saptastic &nbsp; / &nbsp; Research preview &nbsp; · &nbsp; Use public literature only. All drafts require statistical review.</footer>
+<footer class="wrap">Saptastic &nbsp; / &nbsp; Research preview</footer>
 </body>
 </html>
