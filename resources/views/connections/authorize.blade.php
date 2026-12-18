@@ -17,10 +17,6 @@
             <p>The app can read published skills, your guidance and your private publications, including original PDFs. It can’t make changes.</p>
         </div>
         <p class="muted">The app may share what it reads with its AI provider. You can disconnect it on the <a href="{{ route('connections.index') }}">Connect page</a>.</p>
-        <details>
-            <summary>Return address</summary>
-            <code>{{ $returnUrl }}</code>
-        </details>
         <div class="row">
             @foreach (['approve' => 'Connect', 'deny' => 'Cancel'] as $action => $label)
                 <form method="POST" action="{{ route('passport.authorizations.'.$action) }}">
