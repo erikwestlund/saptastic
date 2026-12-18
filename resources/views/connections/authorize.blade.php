@@ -13,13 +13,17 @@
             @endif
         </p>
         <div>
-            <h2>Read-only access</h2>
-            <p>The app can read published skills, your guidance and your private publications, including original PDFs. It can’t make changes.</p>
+            <h2>Read-only access to reference materials</h2>
+            <p>The app can read published skills, your guidance and your private publications, including original PDFs. It can’t change these materials.</p>
+        </div>
+        <div>
+            @include('connections.access', ['access' => 'none', 'formId'=>'approve-agent'])
+            <small>Artifact access applies to all drafts, uploaded files and previous versions for this account. Read and save lets this agent create artifacts and add versions. It can’t delete them.</small>
         </div>
         <p class="muted">The app may share what it reads with its AI provider. You can disconnect it on the <a href="{{ route('connections.index') }}">Connect page</a>.</p>
         <div class="row">
             @foreach (['approve' => 'Connect', 'deny' => 'Cancel'] as $action => $label)
-                <form method="POST" action="{{ route('passport.authorizations.'.$action) }}">
+                <form id="{{ $action }}-agent" method="POST" action="{{ route('passport.authorizations.'.$action) }}">
                     @csrf
                     @if ($action === 'deny') @method('DELETE') @endif
                     <input type="hidden" name="auth_token" value="{{ $authToken }}">

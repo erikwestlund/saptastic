@@ -2,11 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Models\Artifact;
 use App\Models\Guideline;
 use App\Models\Publication;
 use App\Models\Skill;
 use App\Models\User;
+use App\Services\ArtifactStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -108,10 +112,110 @@ class McpServerTest extends TestCase
         $this->get($link)->assertForbidden();
     }
 
-    private function connect(): User
+    public function test_legacy_and_read_only_tokens_cannot_call_hidden_tools(): void
+    {
+        $this->connect(['mcp:read']);
+        $this->rpc('tools/call', ['name' => 'list_artifacts'])->assertJsonPath('error.code', -32602);
+        Auth::forgetGuards();
+        $this->connect(['library:read']);
+        $names = array_column($this->rpc('tools/list')->assertOk()->json('result.tools'), 'name');
+        $this->assertCount(10, $names);
+        $this->assertContains('list_artifacts', $names);
+        $this->assertContains('read_artifact', $names);
+        foreach (['save_artifact', 'request_artifact_upload'] as $name) {
+            $this->assertNotContains($name, $names);
+            $this->rpc('tools/call', ['name' => $name])->assertJsonPath('error.code', -32602);
+        }
+        $this->assertDatabaseCount('artifacts', 0);
+    }
+
+    public function test_writers_can_save_revisions_and_read_specific_versions_without_losing_changes(): void
+    {
+        Storage::fake();
+        $this->connect(['library:write']);
+        $this->rpc('tools/list')->assertOk()->assertJsonCount(12, 'result.tools');
+        $draft = ['title' => 'Primary outcome', 'kind' => 'sap', 'content' => str_repeat('é', 12000).'Last'];
+        $id = $this->tool('save_artifact', $draft)
+            ->assertJsonPath('result.structuredContent.version', 1)
+            ->json('result.structuredContent.id');
+        $revision = ['id' => $id, 'expected_version' => 1, 'content' => 'Revised'] + $draft;
+        $this->tool('save_artifact', $revision)->assertJsonPath('result.structuredContent.version', 2);
+        $this->tool('save_artifact', $revision)->assertJsonPath('result.isError', true);
+        $this->tool('save_artifact', ['id' => $id] + $draft)->assertJsonPath('result.isError', true);
+        $this->tool('save_artifact', ['title' => 'Changed', 'expected_version' => 2] + $revision)
+            ->assertJsonPath('result.isError', true);
+        $this->tool('read_artifact', ['id' => $id])
+            ->assertJsonPath('result.structuredContent.version', 2)
+            ->assertJsonPath('result.structuredContent.source', 'mcp')
+            ->assertJsonPath('result.structuredContent.content', 'Revised');
+        $offset = $this->tool('read_artifact', ['id' => $id, 'version' => 1])
+            ->assertJsonPath('result.structuredContent.current_version', 2)
+            ->json('result.structuredContent.next_offset');
+        $this->tool('read_artifact', ['id' => $id, 'version' => 1, 'offset' => $offset])
+            ->assertJsonPath('result.structuredContent.content', 'Last');
+        $this->tool('read_artifact', ['id' => $id, 'version' => 3])->assertJsonPath('result.isError', true);
+        $this->assertDatabaseCount('artifact_versions', 2);
+    }
+
+    public function test_other_users_artifacts_cannot_be_found_read_or_revised(): void
+    {
+        Storage::fake();
+        $owner = $this->connect(['library:write']);
+        $mine = app(ArtifactStore::class)->save($owner, 'Study notes', 'note', 'My notes');
+        $other = app(ArtifactStore::class)->save(User::factory()->create(), 'Study notes', 'note', 'Private');
+        $this->tool('list_artifacts', ['query' => 'study'])
+            ->assertJsonCount(1, 'result.structuredContent.artifacts')
+            ->assertJsonPath('result.structuredContent.artifacts.0.id', $mine->id);
+        $this->tool('read_artifact', ['id' => $other->id])->assertJsonPath('result.isError', true);
+        $this->tool('save_artifact', [
+            'id' => $other->id, 'title' => $other->title, 'kind' => $other->kind,
+            'expected_version' => 1, 'content' => 'Revised',
+        ])->assertJsonPath('result.isError', true);
+        $this->assertSame(1, $other->fresh()->version);
+    }
+
+    public function test_file_upload_link_is_single_use_and_download_expires(): void
+    {
+        Storage::fake();
+        $this->connect(['library:write']);
+        $url = $this->tool('request_artifact_upload', ['title' => 'Results', 'kind' => 'report'])
+            ->assertJsonPath('result.structuredContent.field', 'file')->json('result.structuredContent.upload_url');
+        $this->withoutToken()->post($url, ['file' => UploadedFile::fake()->createWithContent('report.txt', 'Example results')])
+            ->assertSuccessful();
+        $this->post($url, ['file' => UploadedFile::fake()->createWithContent('again.txt', 'Second')])->assertClientError();
+        $artifact = Artifact::sole();
+        $this->withToken($artifact->user->createToken('Reader', ['library:read'])->plainTextToken);
+        Auth::forgetGuards();
+        $link = $this->tool('read_artifact', ['id' => $artifact->id])
+            ->assertJsonPath('result.structuredContent.source', 'mcp')
+            ->json('result.structuredContent.download_url');
+        $this->withoutToken()->get($link)->assertOk()->assertStreamedContent('Example results');
+        $this->travel(6)->minutes();
+        $this->get($link)->assertForbidden();
+    }
+
+    public function test_an_upload_grant_cannot_outlive_its_deadline_or_issuing_token(): void
+    {
+        Storage::fake();
+        $user = $this->connect(['library:write']);
+        $grant = fn () => $this->tool('request_artifact_upload', ['title' => 'Notes', 'kind' => 'note'])
+            ->json('result.structuredContent.upload_url');
+        $expired = $grant();
+        $this->travel(11)->minutes();
+        $revoked = $grant();
+        $this->withoutToken()->post($expired, ['file' => UploadedFile::fake()->createWithContent('notes.txt', 'Example')])
+            ->assertGone();
+        $user->tokens()->delete();
+        Auth::forgetGuards();
+        $this->post($revoked, ['file' => UploadedFile::fake()->createWithContent('notes.txt', 'Example')])
+            ->assertClientError();
+        $this->assertDatabaseCount('artifacts', 0);
+    }
+
+    private function connect(array $abilities = ['*']): User
     {
         $user = User::factory()->create();
-        $this->withToken($user->createToken('MCP tests')->plainTextToken);
+        $this->withToken($user->createToken('MCP tests', $abilities)->plainTextToken);
 
         return $user;
     }

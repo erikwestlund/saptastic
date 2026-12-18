@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\ArtifactController;
+use App\Http\Controllers\OAuth\ApproveMcpController;
 use App\Http\Controllers\OAuth\McpAuthorizationController;
 use App\Http\Controllers\OAuth\OAuthMetadataController;
 use App\Http\Controllers\OAuth\RegisterMcpClientController;
@@ -8,7 +10,6 @@ use App\Mcp\Servers\SaptasticServer;
 use Illuminate\Support\Facades\Route;
 use Laravel\Mcp\Facades\Mcp;
 use Laravel\Passport\Http\Controllers\AccessTokenController;
-use Laravel\Passport\Http\Controllers\ApproveAuthorizationController;
 use Laravel\Passport\Http\Controllers\DenyAuthorizationController;
 
 Route::get('/.well-known/oauth-protected-resource/{path?}', [OAuthMetadataController::class, 'protectedResource'])
@@ -37,7 +38,7 @@ Route::prefix('oauth')->name('passport.')->group(function () {
         ->middleware(['web', 'auth'])
         ->name('authorizations.authorize');
 
-    Route::post('/authorize', [ApproveAuthorizationController::class, 'approve'])
+    Route::post('/authorize', [ApproveMcpController::class, 'approve'])
         ->middleware(['web', 'auth'])
         ->name('authorizations.approve');
 
@@ -48,3 +49,6 @@ Route::prefix('oauth')->name('passport.')->group(function () {
 
 Mcp::web('/mcp', SaptasticServer::class)
     ->middleware(['auth:sanctum,api', 'throttle:120,1'])->name('mcp');
+
+Route::post('/artifact-uploads/{ticket}', [ArtifactController::class, 'upload'])
+    ->where('ticket', '[a-f0-9]{64}')->middleware('throttle:30,1')->name('artifacts.upload');

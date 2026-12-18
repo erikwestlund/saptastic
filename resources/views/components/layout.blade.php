@@ -8,6 +8,7 @@
     <title>{{ $title }} · Saptastic</title>
     <link rel="icon" href="/mark.svg">
     <link rel="stylesheet" href="/app.css?v={{ filemtime(public_path('app.css')) }}">
+    <link rel="stylesheet" href="/library.css?v={{ filemtime(public_path('library.css')) }}">
 </head>
 <body>
 <header class="mast">
@@ -15,8 +16,8 @@
         <a class="brand" href="{{ auth()->check() ? route('dashboard') : route('login') }}"><img src="/mark.svg" width="34" height="34" alt="">Saptastic</a>
         @auth
         <nav>
-            @foreach (['dashboard'=>'Overview', 'skills'=>'Skills', 'guidelines'=>'Guidance', 'publications'=>'Publications', 'connections'=>'Connect'] as $key=>$label)
-                <a href="{{ route($key === 'dashboard' ? $key : $key.'.index') }}" @if(request()->routeIs($key, $key.'.*')) aria-current="page" @endif>{{ $label }}</a>
+            @foreach (['dashboard'=>'Overview', 'skills'=>'Skills', 'guidelines'=>'Guidance', 'artifacts'=>'Library', 'connections'=>'Connect'] as $key=>$label)
+                <a href="{{ route($key === 'dashboard' ? $key : $key.'.index') }}" @if(request()->routeIs($key, $key.'.*') || ($key === 'artifacts' && request()->routeIs('publications.*'))) aria-current="page" @endif>{{ $label }}</a>
             @endforeach
         </nav>
         <form method="POST" action="{{ route('logout') }}">@csrf<button class="plain">Sign out</button></form>

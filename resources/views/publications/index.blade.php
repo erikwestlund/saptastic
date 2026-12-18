@@ -1,13 +1,9 @@
 <x-layout title="Publications">
+    <header class="page-head library-header">
+        <h1>Library</h1>
+    </header>
+    @include('artifacts.tabs')
     <div class="stack">
-        <header class="page-head">
-            <div>
-                <div class="eyebrow">Private library</div>
-                <h1>Publications</h1>
-                <p class="muted">Give your connected agents access to papers they can cite by page.</p>
-            </div>
-        </header>
-
         <section class="card">
             <form class="stack" method="POST" action="{{ route('publications.store') }}" enctype="multipart/form-data">
                 @csrf
@@ -58,7 +54,7 @@
                     <span class="badge">{{ ucfirst($paper->attachment?->extraction_status ?? 'Unavailable') }}</span>
                 </div>
             @empty
-                <p class="card muted">Your library is empty. Upload a PDF to make it available in your agent’s next conversation.</p>
+                <p class="card muted">No publications yet. Upload a PDF to make it available in your agent’s next conversation.</p>
             @endforelse
             @if ($publications->hasPages())
                 <nav class="row" aria-label="Papers">

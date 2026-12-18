@@ -4,14 +4,12 @@
         @if ($agents->isNotEmpty())
             <section class="card stack">
                 <h2>Connected agents</h2>
+                <p>Choose which agents can read your private artifacts or save new versions. No agent can delete artifacts.</p>
                 @foreach ($agents as $agent)
-                    <form class="row" method="POST" action="{{ route('connections.destroy', 'oauth-'.$agent->client_id) }}">
-                        @csrf
-                        @method('DELETE')
+                    <div>
                         <strong>{{ $agent->client->name }}</strong>
-                        <span class="badge">Read only</span>
-                        <button class="btn secondary">Disconnect</button>
-                    </form>
+                        @include('connections.permissions', ['connection'=>'oauth-'.$agent->client_id, 'access'=>$permissions[$agent->client_id] ?? 'none'])
+                    </div>
                 @endforeach
             </section>
         @endif
@@ -36,7 +34,7 @@
                     <li>Leave the bearer token and header fields blank and select <strong>Save</strong>.</li>
                     <li>In the server list, select <strong>Authenticate</strong> next to <strong>saptastic</strong>.</li>
                 @endif
-                <li>Sign in to Saptastic in your browser and select <strong>Connect</strong>.</li>
+                <li>Sign in to Saptastic, choose artifact access and select <strong>Connect</strong>.</li>
             </ol>
         </div>
         <div>
@@ -68,6 +66,7 @@
             <p>For clients without OAuth, send the token in the Authorization header as <code>Bearer &lt;token&gt;</code>.</p>
             <form method="POST" action="{{ route('connections.store') }}">
                 @csrf
+                @include('connections.access', ['access'=>'none'])
                 <label for="name">Token name</label>
                 <div class="row">
                     <input name="name" id="name" placeholder="e.g. Codex on my laptop" maxlength="80"
@@ -85,6 +84,7 @@
                             {{ $token->last_used_at ? 'Last used '.$token->last_used_at->diffForHumans() : 'Never used' }}
                         </div>
                     </div>
+                    @include('connections.permissions', ['connection'=>$token->id, 'access'=>\App\Models\User::tokenAccess($token)])
                     <form action="{{ route('connections.destroy', $token->id) }}" method="POST"
                           onsubmit="return confirm('Revoke this token? The client will lose access immediately.')">
                         @csrf

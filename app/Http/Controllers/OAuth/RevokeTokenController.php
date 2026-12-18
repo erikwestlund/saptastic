@@ -46,6 +46,7 @@ class RevokeTokenController
     public static function disconnect(int $userId, string $clientId): void
     {
         DB::transaction(function () use ($userId, $clientId): void {
+            DB::table('library_permissions')->where('user_id', $userId)->where('client_id', $clientId)->delete();
             $tokens = Token::where('user_id', $userId)->where('client_id', $clientId);
             RefreshToken::whereIn('access_token_id', (clone $tokens)->select('id'))->update(['revoked' => true]);
             $tokens->update(['revoked' => true]);
